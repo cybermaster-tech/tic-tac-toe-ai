@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe vs AI</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .game {
+      text-align: center;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      width: 320px;
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      font-size: 28px;
+    }
+
+    .status {
+      margin-bottom: 16px;
+      font-size: 18px;
+      min-height: 24px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-template-rows: repeat(3, 90px);
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .cell {
+      font-size: 36px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      background: #e9ecef;
+      cursor: pointer;
+    }
+
+    .cell:hover:enabled {
+      background: #dfe3e6;
+    }
+
+    .cell:disabled {
+      cursor: not-allowed;
+      color: #222;
+    }
+
+    .reset-btn {
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: #222;
+      color: white;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h1>Tic-Tac-Toe</h1>
+    <div class="status" id="status">Your turn (X)</div>
+    <div class="board" id="board"></div>
+    <button class="reset-btn" id="resetBtn">Reset Game</button>
+  </div>
+
+  <script>
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let gameOver = false;
+
+    const human = "X";
+    const ai = "O";
+
+    const winPatterns = [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+      [0, 4, 8],
+      [2, 4, 6]
+    ];
+
+    function createBoard() {
+      boardElement.innerHTML = "";
+
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("button");
+        cell.classList.add("cell");
+        cell.textContent = board[i];
+        cell.disabled = board[i] !== "" || gameOver;
+        cell.addEventListener("click", () => handleHumanMove(i));
+        boardElement.appendChild(cell);
+      }
+    }
+
+    function handleHumanMove(index) {
+      if (board[index] !== "" || gameOver) return;
+
+      board[index] = human;
+      createBoard();
+
+      if (checkWinner(board, human)) {
+        statusElement.textContent = "You win!";
+        gameOver = true;
+        createBoard();
+        return;
+      }
+
+      if (isDraw(board)) {
+        statusElement.textContent = "It's a draw!";
+        gameOver = true;
+        createBoard();
+        return;
+      }
+
+      statusElement.textContent = "AI is thinking...";
+
+      setTimeout(() => {
+        aiMove();
+      }, 400);
+    }
+
+    function aiMove() {
+      if (gameOver) return;
+
+      const bestMove = getBestMove();
+      board[bestMove] = ai;
+      createBoard();
+
+      if (checkWinner(board, ai)) {
+        statusElement.textContent = "AI wins!";
+        gameOver = true;
+        createBoard();
+        return;
+      }
+
+      if (isDraw(board)) {
+        statusElement.textContent = "It's a draw!";
+        gameOver = true;
+        createBoard();
+        return;
+      }
+
+      statusElement.textContent = "Your turn (X)";
+    }
+
+    function getBestMove() {
+      let bestScore = -Infinity;
+      let move;
+
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+          board[i] = ai;
+          const score = minimax(board, 0, false);
+          board[i] = "";
+
+          if (score > bestScore) {
+            bestScore = score;
+            move = i;
+          }
+        }
+      }
+
+      return move;
+    }
+
+    function minimax(currentBoard, depth, isMaximising) {
+      if (checkWinner(currentBoard, ai)) return 10 - depth;
+      if (checkWinner(currentBoard, human)) return depth - 10;
+      if (isDraw(currentBoard)) return 0;
+
+      if (isMaximising) {
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < 9; i++) {
+          if (currentBoard[i] === "") {
+            currentBoard[i] = ai;
+            const score = minimax(currentBoard, depth + 1, false);
+            currentBoard[i] = "";
+            bestScore = Math.max(score, bestScore);
+          }
+        }
+
+        return bestScore;
+      } else {
+        let bestScore = Infinity;
+
+        for (let i = 0; i < 9; i++) {
+          if (currentBoard[i] === "") {
+            currentBoard[i] = human;
+            const score = minimax(currentBoard, depth + 1, true);
+            currentBoard[i] = "";
+            bestScore = Math.min(score, bestScore);
+          }
+        }
+
+        return bestScore;
+      }
+    }
+
+    function checkWinner(currentBoard, player) {
+      return winPatterns.some(pattern => {
+        return pattern.every(index => currentBoard[index] === player);
+      });
+    }
+
+    function isDraw(currentBoard) {
+      return currentBoard.every(cell => cell !== "");
+    }
+
+    function resetGame() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      gameOver = false;
+      statusElement.textContent = "Your turn (X)";
+      createBoard();
+    }
+
+    resetBtn.addEventListener("click", resetGame);
+
+    createBoard();
+  </script>
+</body>
+</html>
